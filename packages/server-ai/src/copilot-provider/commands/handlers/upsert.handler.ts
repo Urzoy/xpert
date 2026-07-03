@@ -1,4 +1,4 @@
-import { Logger } from '@nestjs/common'
+import { BadRequestException, Logger } from '@nestjs/common'
 import { CommandBus, CommandHandler, ICommandHandler } from '@nestjs/cqrs'
 import { AIProvidersService, AiProviderCredentialsValidateCommand } from '../../../ai-model'
 import { CopilotProvider } from '../../copilot-provider.entity'
@@ -17,9 +17,11 @@ export class CopilotProviderUpsertHandler implements ICommandHandler<CopilotProv
 
 	public async execute(command: CopilotProviderUpsertCommand): Promise<CopilotProvider> {
 		const entity = command.entity
-		if (entity.providerName) {
-			this.providersService.getProvider(entity.providerName, true)
+		if (!entity.providerName) {
+			throw new BadRequestException('providerName is required to create a copilot provider')
 		}
+
+		this.providersService.getProvider(entity.providerName, true)
 
 		// Check authorization
 		if (entity.credentials) {
