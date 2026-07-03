@@ -181,7 +181,18 @@ export async function preBootstrapPlugins() {
 		'@xpert-ai/plugin-textsplitter-common',
 		'@xpert-ai/plugin-retriever-common',
 		'@xpert-ai/plugin-transformer-common',
-		'@xpert-ai/plugin-vlm-default'
+		'@xpert-ai/plugin-vlm-default',
+		// AI model provider plugins (provide @AIModelProviderStrategy strategies)
+		'@xpert-ai/plugin-deepseek',
+		'@xpert-ai/plugin-gemini',
+		'@xpert-ai/plugin-minimax',
+		'@xpert-ai/plugin-openai-compatible',
+		'@xpert-ai/plugin-openrouter',
+		'@xpert-ai/plugin-tongyi',
+		'@xpert-ai/plugin-vllm',
+		'@xpert-ai/plugin-volcengine',
+		'@xpert-ai/plugin-xinference',
+		'@xpert-ai/plugin-zhipuai',
 		// '@xpert-ai/plugin-vstore-chroma',
 		// '@xpert-ai/plugin-vstore-weaviate',
 	]
