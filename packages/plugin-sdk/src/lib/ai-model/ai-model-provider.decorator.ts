@@ -21,14 +21,20 @@ export function AIModelProviderStrategy(provider: string) {
   const match =
     callerLine?.match(/\((file:\/\/\/[^\s)]+)\)/) || // case 1: file:///path...
     callerLine?.match(/\((\/[^\s)]+)\)/) || // case 2: (/Users/xxx)
-    callerLine?.match(/at (file:\/\/\/[^\s]+)/) || // case 3: at file:///...
-    callerLine?.match(/at (\/[^\s]+)/) // case 4: at /Users/xxx
+    callerLine?.match(/\(([A-Za-z]:[\\\/][^\s)]+)\)/) || // case 3: (C:\path... or C:/path...)
+    callerLine?.match(/at (file:\/\/\/[^\s]+)/) || // case 4: at file:///...
+    callerLine?.match(/at (\/[^\s]+)/) || // case 5: at /Users/xxx
+    callerLine?.match(/at ([A-Za-z]:[\\\/][^\s]+)/) // case 6: at C:\path...
 
   let file = match?.[1]
 
   // remove the file:/// prefix
   if (file?.startsWith('file:///')) {
     file = file.replace('file://', '')
+    // On Windows, file:///C:/path -> /C:/path -> C:/path (strip leading slash before drive letter)
+    if (/^\/[A-Za-z]:[\\\/]/.test(file)) {
+      file = file.slice(1)
+    }
   }
 
   // Strip :line:col suffix (e.g. "/path/file.js:37:5" -> "/path/file.js")

@@ -1,4 +1,5 @@
 import { IAiProviderEntity } from '@xpert-ai/contracts'
+import { Logger } from '@nestjs/common'
 import { CommandBus, IQueryHandler, QueryHandler } from '@nestjs/cqrs'
 import { AIModelProviderRegistry } from '@xpert-ai/plugin-sdk'
 import { AIProvidersService } from '../../ai-model.service'
@@ -6,6 +7,8 @@ import { ListModelProvidersQuery } from '../list-providers.query'
 
 @QueryHandler(ListModelProvidersQuery)
 export class ListModelProvidersHandler implements IQueryHandler<ListModelProvidersQuery> {
+	private readonly logger = new Logger(ListModelProvidersHandler.name)
+
 	constructor(
 		private readonly commandBus: CommandBus,
 		private readonly service: AIProvidersService,
@@ -19,9 +22,24 @@ export class ListModelProvidersHandler implements IQueryHandler<ListModelProvide
 		providers.push(...this.service.getAllProviders())
 
 		// Prefer plugin providers when provider names conflict with built-in ones.
+		// Skip providers whose schema failed to load (missing `provider` identifier),
+		// otherwise they show up in the UI but cannot be added successfully.
 		const uniqueProviders = new Map<string, IAiProviderEntity>()
 		for (const provider of providers) {
-			const schema = provider.getProviderSchema()
+			let schema: IAiProviderEntity | undefined
+			try {
+				schema = provider.getProviderSchema()
+			} catch (error) {
+				this.logger.warn(`Failed to load provider schema: ${error?.message ?? error}`)
+				continue
+			}
+			if (!schema?.provider) {
+				this.logger.warn(
+					`Skipping provider with invalid schema (missing "provider" field). ` +
+						`This usually means the provider's YAML file failed to load.`
+				)
+				continue
+			}
 			if (!uniqueProviders.has(schema.provider)) {
 				uniqueProviders.set(schema.provider, schema)
 			}

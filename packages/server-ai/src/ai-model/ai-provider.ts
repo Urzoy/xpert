@@ -51,13 +51,20 @@ export abstract class ModelProvider implements IAIModelProviderStrategy {
 
 		const yamlPath = path.join(this.getProviderServerPath(), `${this.name}.yaml`)
 
-		const yamlData = loadYamlFile(yamlPath, this.logger) as Record<string, any>
-
-		try {
-			this.providerSchema = yamlData as IAiProviderEntity
-		} catch (e) {
-			throw new Error(`Invalid provider schema for ${this.name}: ${e.message}`)
+		// Invariants: The YAML schema MUST define a `provider` identifier.
+		// loadYamlFile swallows file/parse errors by default (ignoreError=true) and
+		// returns an empty object, which previously got cached as a valid schema and
+		// caused downstream "provider shows in UI but cannot be added" failures.
+		const yamlData = loadYamlFile<Record<string, any>>(yamlPath, this.logger, false)
+		if (!yamlData || !yamlData['provider']) {
+			throw new Error(
+				`Invalid provider schema for "${this.name}": ` +
+					`expected YAML file at ${yamlPath} to define a "provider" field. ` +
+					`The file may be missing, unreadable, or malformed.`
+			)
 		}
+
+		this.providerSchema = yamlData as IAiProviderEntity
 
 		return this.providerSchema
 	}
