@@ -160,14 +160,15 @@ services:
     image: sosedoff/pgweb
     restart: always
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     links:
-      - db:${DB_HOST:-db}
+      - db:db
     environment:
       POSTGRES_DB: ${DB_NAME:-postgres}
       POSTGRES_USER: ${DB_USER:-postgres}
       POSTGRES_PASSWORD: ${DB_PASS:-root}
-      PGWEB_DATABASE_URL: postgres://${DB_USER:-postgres}:${DB_PASS:-root}@${DB_HOST:-db}:${DB_PORT:-5432}/${DB_NAME:-postgres}?sslmode=disable
+      PGWEB_DATABASE_URL: postgres://${DB_USER:-postgres}:${DB_PASS:-root}@db:${DB_PORT:-5432}/${DB_NAME:-postgres}?sslmode=disable
     ports:
       - '8081:8081'
     networks:
