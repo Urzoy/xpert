@@ -43,7 +43,17 @@ COPY --chown=node:node packages ./packages
 COPY --chown=node:node legacies ./legacies
 COPY --chown=node:node libs ./libs
 
-RUN pnpm install --no-frozen-lockfile
+# Cypress is a dev/test dependency; its postinstall downloads a large binary
+# that is unused when building the production Angular bundle. Skip it to keep
+# the image build reliable on Alpine.
+ENV CYPRESS_INSTALL_BINARY=0
+
+# Skip all postinstall/build scripts during install. Several dev-only native
+# deps (node-pty, cypress, ...) fail to compile/download on Alpine and are not
+# needed to build the Angular production bundle. esbuild's platform binary IS
+# required by the Angular build, so rebuild it explicitly afterwards.
+RUN pnpm install --no-frozen-lockfile --ignore-scripts
+RUN pnpm rebuild esbuild
 
 RUN pnpm nx build cloud --configuration=production
 
@@ -62,6 +72,12 @@ WORKDIR /srv/xpert
 COPY --chown=nginx:nginx --from=build /wait ./
 COPY --chown=nginx:nginx .deploy/webapp/entrypoint.compose.sh ./
 COPY --chown=nginx:nginx .deploy/webapp/entrypoint.prod.sh ./
+
+# Normalize CRLF -> LF for shell scripts copied from the build context. On a
+# Windows checkout the scripts carry CRLF line endings which break `set -ex`
+# (sh reports "illegal option -"). The build stage dos2unix only covers its own
+# copies, so strip CR here for the final image as well.
+RUN sed -i 's/\r$//' ./entrypoint.compose.sh ./entrypoint.prod.sh
 COPY --chown=nginx:nginx .deploy/webapp/nginx.compose.conf /etc/nginx/conf.d/compose.conf.template
 COPY --chown=nginx:nginx .deploy/webapp/nginx.prod.conf /etc/nginx/conf.d/prod.conf.template
 COPY --chown=nginx:nginx --from=build /srv/xpert/dist/apps/cloud/browser .

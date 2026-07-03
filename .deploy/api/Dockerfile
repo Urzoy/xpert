@@ -8,8 +8,11 @@ LABEL maintainer="meta.digital.cloud@gmail.com"
 LABEL org.opencontainers.image.source=https://github.com/xpert-ai/xpert
 
 ENV CI=true
+# Use mirrors for faster builds in regions with slow access to default registries.
+ENV NPM_CONFIG_REGISTRY=https://registry.npmmirror.com
 
-RUN apk --update add bash jq python3 make g++ && npm i -g npm && \
+RUN sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories && \
+    apk --update add bash jq python3 make g++ && npm i -g npm && \
     corepack enable && corepack prepare pnpm@10.24.0 --activate
 RUN mkdir /srv/xpert && chown -R node:node /srv/xpert
 
@@ -37,7 +40,7 @@ COPY --chown=node:node .npmrc ./
 COPY --chown=node:node .eslintrc.json ./
 COPY --chown=node:node .nxignore ./
 
-RUN pnpm install --no-frozen-lockfile
+RUN pnpm install --no-frozen-lockfile --ignore-scripts
 
 COPY --chown=node:node nx.json ./
 COPY --chown=node:node tsconfig.base.json ./
@@ -48,7 +51,7 @@ COPY --chown=node:node apps/api ./apps/api
 RUN rm -rf packages/angular packages/ui
 
 # Reinstall built-in plugins dependencies
-RUN pnpm install --no-frozen-lockfile
+RUN pnpm install --no-frozen-lockfile --ignore-scripts
 RUN pnpm build:plugins
 RUN pnpm nx build api --verbose
 
@@ -110,7 +113,8 @@ COPY --chown=node:node .deploy/api/package-prod.json ./package.json
 
 COPY --chown=node:node .deploy/api/entrypoint.compose.sh ./
 COPY --chown=node:node .deploy/api/entrypoint.prod.sh ./
-RUN chmod +x wait entrypoint.compose.sh entrypoint.prod.sh
+# Strip CRLF line endings (Windows checkout) so sh can execute the entrypoints.
+RUN sed -i 's/\r$//' entrypoint.compose.sh entrypoint.prod.sh && chmod +x wait entrypoint.compose.sh entrypoint.prod.sh
 
 RUN pnpm install --prod --no-frozen-lockfile && \
     # node-pty@1.1.x can publish a linux-arm64 package where the prebuild
