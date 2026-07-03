@@ -41,7 +41,7 @@ export class XpertToolController extends CrudController<XpertTool> {
 	@Get(':id/faker')
 	async paramsFaker(
 		@Param('id', UUIDValidationPipe) id: string,
-	) {
+	): Promise<unknown> {
 		return this.service.getParamsFaker(id)
 	}
 }

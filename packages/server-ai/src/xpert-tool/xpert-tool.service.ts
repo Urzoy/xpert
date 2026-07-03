@@ -63,7 +63,7 @@ export class XpertToolService extends TenantOrganizationAwareCrudService<XpertTo
         )
     }
 
-    async getParamsFaker(id: string) {
+    async getParamsFaker(id: string): Promise<unknown> {
         const tool = await this.getTool(id, { relations: ['toolset'] })
         const toolsets = await this.commandBus.execute<ToolsetGetToolsCommand, _BaseToolset[]>(
             new ToolsetGetToolsCommand([tool.toolsetId], {
